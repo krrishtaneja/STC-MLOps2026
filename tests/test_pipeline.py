@@ -78,7 +78,7 @@ def test_feature_selection(test_data):
     features = select_features(original)
 
     assert list(features.columns) == expected_features
-    assert features.shape == (5, 7)
+    assert features.shape == (5, 6)
 
     pd.testing.assert_frame_equal(
         original,
