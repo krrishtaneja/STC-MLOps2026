@@ -2,9 +2,9 @@
 import argparse
 from pathlib import Path
 
+import great_expectations as gx
 import pandas as pd
 import yaml
-import great_expectations as gx
 
 parser = argparse.ArgumentParser()
 parser.add_argument(

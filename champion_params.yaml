@@ -1,0 +1,6 @@
+
+family: gradient_boosting
+gb_max_iter: 130
+gb_learning_rate: 0.08165075653426115
+gb_max_leaf_nodes: 50
+gb_class_weight: balanced

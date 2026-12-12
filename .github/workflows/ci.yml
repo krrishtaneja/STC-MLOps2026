@@ -1,0 +1,49 @@
+
+name: MLOps Continuous Integration
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    env:
+      MPLBACKEND: Agg
+      PYTHONUTF8: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Lint Python code
+        run: |
+          python -m ruff check src tests scripts --ignore E402
+
+      - name: Download dataset
+        run: python scripts/get_data.py
+
+      - name: Validate dataset
+        run: |
+          python src/validate.py --input data/raw/ai4i2020.csv --output data/validated.csv
+
+      - name: Prepare dataset
+        run: python src/prepare.py
+
+      - name: Run pytest tests
+        run: python -m pytest tests/ -v

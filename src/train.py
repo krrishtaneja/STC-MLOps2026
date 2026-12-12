@@ -2,26 +2,25 @@
 import json
 from pathlib import Path
 
+import joblib
+import matplotlib
+import mlflow
 import pandas as pd
 import yaml
-import joblib
-import mlflow
-import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-
-from sklearn.ensemble import RandomForestClassifier
 from sklearn.compose import ColumnTransformer
-from sklearn.preprocessing import OneHotEncoder
-from sklearn.pipeline import Pipeline
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import (
+    ConfusionMatrixDisplay,
     accuracy_score,
+    confusion_matrix,
     f1_score,
     recall_score,
-    confusion_matrix,
-    ConfusionMatrixDisplay
 )
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder
 
 with open("params.yaml") as f:
     params = yaml.safe_load(f)["train"]
@@ -76,8 +75,8 @@ data_version = next(
     if dep["path"] == "data/raw/ai4i2020.csv"
 )
 
-mlflow.set_tracking_uri("sqlite:///mlflow.db")
-mlflow.set_experiment("STC-MLOps2026-Assignment-1")
+mlflow.set_tracking_uri("http://127.0.0.1:5000")
+mlflow.set_experiment("ai4i-failure")
 
 Path("reports").mkdir(
     parents=True, exist_ok=True
