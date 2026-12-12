@@ -1,48 +1,147 @@
-"""Train a baseline failure classifier on data/processed/train.csv and report test metrics.
 
-usage: python src/train.py
-Assignment 1, task 5: add MLflow logging here (params, metrics, confusion matrix, DVC data-version tag).
-"""
 import json
-import pathlib
+from pathlib import Path
 
 import pandas as pd
 import yaml
+import joblib
+import mlflow
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import accuracy_score, f1_score, recall_score
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder
+from sklearn.pipeline import Pipeline
+from sklearn.metrics import (
+    accuracy_score,
+    f1_score,
+    recall_score,
+    confusion_matrix,
+    ConfusionMatrixDisplay
+)
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-DATA = ROOT / "data" / "processed"
-TARGET = "Machine failure"
+with open("params.yaml") as f:
+    params = yaml.safe_load(f)["train"]
 
+train = pd.read_csv("data/processed/train.csv")
+test = pd.read_csv("data/processed/test.csv")
 
-def main():
-    p = yaml.safe_load((ROOT / "params.yaml").read_text())["train"]
-    train = pd.read_csv(DATA / "train.csv")
-    test = pd.read_csv(DATA / "test.csv")
-    X_tr, y_tr = train.drop(columns=TARGET), train[TARGET]
-    X_te, y_te = test.drop(columns=TARGET), test[TARGET]
+features = [
+    "Type",
+    "Air temperature [K]",
+    "Process temperature [K]",
+    "Rotational speed [rpm]",
+    "Torque [Nm]",
+    "Tool wear [min]"
+]
 
-    if p["model"] == "logistic_regression":
-        model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000, class_weight="balanced"))
-    else:
-        model = RandomForestClassifier(n_estimators=p["n_estimators"], max_depth=p["max_depth"],
-                                       class_weight="balanced", random_state=p["seed"], n_jobs=-1)
-    model.fit(X_tr, y_tr)
-    pred = model.predict(X_te)
+X_train = train[features]
+y_train = train["Machine failure"]
+
+X_test = test[features]
+y_test = test["Machine failure"]
+
+preprocessor = ColumnTransformer(
+    [
+        (
+            "category",
+            OneHotEncoder(handle_unknown="ignore"),
+            ["Type"]
+        )
+    ],
+    remainder="passthrough"
+)
+
+model = Pipeline([
+    ("preprocessing", preprocessor),
+    (
+        "classifier",
+        RandomForestClassifier(
+            **params,
+            n_jobs=-1
+        )
+    )
+])
+
+# Read DVC dataset version
+with open("dvc.lock") as f:
+    lock = yaml.safe_load(f)
+
+data_version = next(
+    dep["md5"]
+    for dep in lock["stages"]["validate"]["deps"]
+    if dep["path"] == "data/raw/ai4i2020.csv"
+)
+
+mlflow.set_tracking_uri("sqlite:///mlflow.db")
+mlflow.set_experiment("STC-MLOps2026-Assignment-1")
+
+Path("reports").mkdir(
+    parents=True, exist_ok=True
+)
+
+with mlflow.start_run(
+    run_name="Random-Forest-Baseline"
+):
+    model.fit(X_train, y_train)
+    predictions = model.predict(X_test)
 
     metrics = {
-        "accuracy": accuracy_score(y_te, pred),
-        "f1": f1_score(y_te, pred),
-        "recall_failure": recall_score(y_te, pred),
+        "accuracy": float(
+            accuracy_score(y_test, predictions)
+        ),
+        "f1": float(
+            f1_score(
+                y_test, predictions,
+                pos_label=1, zero_division=0
+            )
+        ),
+        "recall": float(
+            recall_score(
+                y_test, predictions,
+                pos_label=1, zero_division=0
+            )
+        )
     }
-    # TODO (Assignment 1): log params, metrics, confusion matrix and the dvc.lock md5 to MLflow.
-    (ROOT / "metrics.json").write_text(json.dumps(metrics, indent=2))
-    print(json.dumps(metrics, indent=2))
 
+    mlflow.log_params(params)
+    mlflow.log_param("model", "RandomForest")
+    mlflow.log_metrics(metrics)
+    mlflow.set_tag("data_version", data_version)
 
-if __name__ == "__main__":
-    main()
+    cm = confusion_matrix(
+        y_test, predictions, labels=[0, 1]
+    )
+
+    display = ConfusionMatrixDisplay(
+        confusion_matrix=cm,
+        display_labels=["No failure", "Failure"]
+    )
+
+    display.plot(cmap="Blues")
+    plt.title("Random Forest Confusion Matrix")
+    plt.tight_layout()
+    plt.savefig(
+        "reports/confusion_matrix.png", dpi=200
+    )
+    plt.close()
+
+    mlflow.log_artifact(
+        "reports/confusion_matrix.png"
+    )
+
+    joblib.dump(model, "reports/model.joblib")
+
+    with open("reports/metrics.json", "w") as f:
+        json.dump(metrics, f, indent=4)
+
+    print("\nMODEL TRAINING COMPLETED")
+    print("Accuracy:", metrics["accuracy"])
+    print("F1 Score:", metrics["f1"])
+    print("Recall:", metrics["recall"])
+    print("Data Version:", data_version)
+    print("Confusion Matrix:\n", cm)
+    print("MLflow logging successful")

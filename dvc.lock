@@ -1,0 +1,90 @@
+schema: '2.0'
+stages:
+  validate:
+    cmd: python src/validate.py --input data/raw/ai4i2020.csv --output 
+      data/validated.csv
+    deps:
+    - path: data/raw/ai4i2020.csv
+      hash: md5
+      md5: f0adaa9c5e25366c6df1cc2684479871
+      size: 522048
+    - path: data_contract.yaml
+      hash: md5
+      md5: 5681d5542568fdd8ed1f566aa3ed4a04
+      size: 1277
+    - path: src/validate.py
+      hash: md5
+      md5: e9b70e213618c34c3790e82b1db99f8d
+      size: 2922
+    outs:
+    - path: data/validated.csv
+      hash: md5
+      md5: e0ba81126888557c6d39b81edd0823ad
+      size: 523915
+  prepare:
+    cmd: python src/prepare.py
+    deps:
+    - path: data/validated.csv
+      hash: md5
+      md5: e0ba81126888557c6d39b81edd0823ad
+      size: 523915
+    - path: src/prepare.py
+      hash: md5
+      md5: 112d9fb74a1447ceb045c4de5811b7b6
+      size: 1123
+    params:
+      params.yaml:
+        prepare:
+          test_size: 0.2
+          random_state: 42
+    outs:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: bdee2bacf46641e08141cdbceaec9d26
+      size: 104926
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 8a66f136b0954466a8eacbb04b801ee9
+      size: 419141
+    - path: reports/class_balance.csv
+      hash: md5
+      md5: 4e1e7c16a1f30ddd055ebece03cb63e5
+      size: 74
+  train:
+    cmd: python src/train.py
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: bdee2bacf46641e08141cdbceaec9d26
+      size: 104926
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 8a66f136b0954466a8eacbb04b801ee9
+      size: 419141
+    - path: data/raw/ai4i2020.csv
+      hash: md5
+      md5: f0adaa9c5e25366c6df1cc2684479871
+      size: 522048
+    - path: src/train.py
+      hash: md5
+      md5: 2410b8ab7fd6aeb0e091ad3d8ad2c1e7
+      size: 3277
+    params:
+      params.yaml:
+        train:
+          n_estimators: 100
+          random_state: 42
+          class_weight: balanced
+    outs:
+    - path: reports/confusion_matrix.png
+      hash: md5
+      md5: 39eedaacb6bc5eb4cfcdbf9d93846958
+      size: 45367
+    - path: reports/metrics.json
+      hash: md5
+      md5: 062c3f159fc0e8fc480e1f4ed22d5e45
+      size: 94
+    - path: reports/model.joblib
+      hash: md5
+      md5: 9144e9de2239c8c4afab6a92a4ed3c87
+      size: 3751890

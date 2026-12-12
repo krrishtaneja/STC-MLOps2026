@@ -1,0 +1,38 @@
+
+stages:
+  validate:
+    cmd: python src/validate.py --input data/raw/ai4i2020.csv --output data/validated.csv
+    deps:
+      - src/validate.py
+      - data/raw/ai4i2020.csv
+      - data_contract.yaml
+    outs:
+      - data/validated.csv
+
+  prepare:
+    cmd: python src/prepare.py
+    deps:
+      - src/prepare.py
+      - data/validated.csv
+    params:
+      - prepare
+    outs:
+      - data/processed/train.csv
+      - data/processed/test.csv
+      - reports/class_balance.csv
+
+  train:
+    cmd: python src/train.py
+    deps:
+      - src/train.py
+      - data/raw/ai4i2020.csv
+      - data/processed/train.csv
+      - data/processed/test.csv
+    params:
+      - train
+    outs:
+      - reports/model.joblib
+      - reports/confusion_matrix.png
+    metrics:
+      - reports/metrics.json:
+          cache: false

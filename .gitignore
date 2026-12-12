@@ -17,3 +17,13 @@ mlflow.db
 
 # Outputs
 metrics.json
+
+# Assignment 1 generated files
+data/corrupted.csv
+mlflow.db*
+mlruns/
+mlartifacts/
+__pycache__/
+*.pyc
+.venv/
+*.bak

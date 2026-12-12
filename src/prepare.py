@@ -1,34 +1,54 @@
-"""Split the raw AI4I data into train and test sets (stratified on Machine failure).
 
-usage: python src/prepare.py   ->  data/processed/train.csv, data/processed/test.csv
-"""
-import pathlib
-
+from pathlib import Path
 import pandas as pd
 import yaml
 from sklearn.model_selection import train_test_split
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-RAW = ROOT / "data" / "raw" / "ai4i2020.csv"
-OUT = ROOT / "data" / "processed"
+with open("params.yaml") as f:
+    params = yaml.safe_load(f)["prepare"]
 
-TARGET = "Machine failure"
-# Failure-mode columns describe the failure itself: using them as features is target leakage.
-LEAKY = ["TWF", "HDF", "PWF", "OSF", "RNF"]
-IDS = ["UDI", "Product ID"]
+df = pd.read_csv("data/validated.csv")
 
+train, test = train_test_split(
+    df,
+    test_size=params["test_size"],
+    random_state=params["random_state"],
+    stratify=df["Machine failure"]
+)
 
-def main():
-    p = yaml.safe_load((ROOT / "params.yaml").read_text())["prepare"]
-    df = pd.read_csv(RAW, encoding="utf-8-sig")
-    df = df.drop(columns=IDS + LEAKY)
-    df["Type"] = df["Type"].map({"L": 0, "M": 1, "H": 2})
-    train, test = train_test_split(df, test_size=p["test_size"], random_state=p["seed"], stratify=df[TARGET])
-    OUT.mkdir(parents=True, exist_ok=True)
-    train.to_csv(OUT / "train.csv", index=False)
-    test.to_csv(OUT / "test.csv", index=False)
-    print(f"train={len(train)} test={len(test)} failure rate={df[TARGET].mean():.3%}")
+Path("data/processed").mkdir(
+    parents=True, exist_ok=True
+)
 
+train.to_csv(
+    "data/processed/train.csv", index=False
+)
 
-if __name__ == "__main__":
-    main()
+test.to_csv(
+    "data/processed/test.csv", index=False
+)
+
+balance = pd.DataFrame({
+    "Dataset": ["Train", "Test"],
+    "No failure": [
+        (train["Machine failure"] == 0).sum(),
+        (test["Machine failure"] == 0).sum()
+    ],
+    "Failure": [
+        (train["Machine failure"] == 1).sum(),
+        (test["Machine failure"] == 1).sum()
+    ],
+    "Total": [len(train), len(test)]
+})
+
+Path("reports").mkdir(
+    parents=True, exist_ok=True
+)
+
+balance.to_csv(
+    "reports/class_balance.csv", index=False
+)
+
+print("\nCLASS BALANCE")
+print(balance.to_string(index=False))
+print("\nDATA PREPARATION COMPLETED")

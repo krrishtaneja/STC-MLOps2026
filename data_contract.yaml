@@ -1,0 +1,81 @@
+
+dataset: AI4I 2020 Predictive Maintenance
+target: Machine failure
+
+columns:
+  UDI:
+    type: integer
+    min: 1
+    max: 10000
+    nullable: false
+    unique: true
+
+  Product ID:
+    type: string
+    pattern: "^[LMH][0-9]+$"
+    nullable: false
+
+  Type:
+    type: string
+    allowed_values: [L, M, H]
+    nullable: false
+
+  Air temperature [K]:
+    type: float
+    min: 295
+    max: 305
+    nullable: false
+
+  Process temperature [K]:
+    type: float
+    min: 300
+    max: 320
+    nullable: false
+
+  Rotational speed [rpm]:
+    type: integer
+    min: 0
+    max: 5000
+    nullable: false
+
+  Torque [Nm]:
+    type: float
+    min: 0
+    max: 100
+    nullable: false
+
+  Tool wear [min]:
+    type: integer
+    min: 0
+    max: 300
+    nullable: false
+
+  Machine failure:
+    type: integer
+    allowed_values: [0, 1]
+    nullable: false
+
+  TWF:
+    type: integer
+    allowed_values: [0, 1]
+    nullable: false
+
+  HDF:
+    type: integer
+    allowed_values: [0, 1]
+    nullable: false
+
+  PWF:
+    type: integer
+    allowed_values: [0, 1]
+    nullable: false
+
+  OSF:
+    type: integer
+    allowed_values: [0, 1]
+    nullable: false
+
+  RNF:
+    type: integer
+    allowed_values: [0, 1]
+    nullable: false

@@ -69,3 +69,47 @@ AI4I 2020 Predictive Maintenance Dataset, UCI Machine Learning Repository, licen
 
 Program Coordinators: Dr. Gaurav Tripathi (Bennett University) and Dr. Vishal Krishna Singh (University of Essex, UK).
 Questions during the program: the program WhatsApp group or the daily Q&A hour.
+
+
+## Assignment 1 - Reproducible MLOps Pipeline
+
+### Setup
+
+pip install -r requirements.txt
+
+### Download the dataset
+
+python scripts/get_data.py
+
+### Run the pipeline
+
+dvc repro validate
+dvc repro
+dvc dag
+
+### Corrupted data validation
+
+python src/corrupt.py
+python src/validate.py --input data/corrupted.csv
+
+### MLflow Dashboard
+
+mlflow server --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 5000
+
+Open http://127.0.0.1:5000
+
+### Results
+
+- Model: Random Forest
+- Accuracy: 98.15%
+- F1 Score: 71.32%
+- Recall: 67.65%
+- Training records: 8000
+- Testing records: 2000
+- Validation expectations: 30
+- Clean data: All 30 expectations passed
+- Corrupted data: 2 expectations failed
+
+The DVC remote is local. Download the original
+dataset using the provided script to reproduce
+the pipeline on another computer.
