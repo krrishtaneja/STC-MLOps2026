@@ -113,3 +113,121 @@ Open http://127.0.0.1:5000
 The DVC remote is local. Download the original
 dataset using the provided script to reproduce
 the pipeline on another computer.
+
+
+---
+
+# Assignment 3 — Serve the Model, Load-Test It and Release a Canary
+
+## Implementation
+
+- FastAPI with Pydantic input validation
+- MLflow champion and challenger model registry
+- Docker containerized deployment
+- Locust performance testing
+- Configurable canary traffic routing
+- Rollout and rollback plan
+
+## Environment
+
+- OS: Windows
+- Python: 3.11.9
+- FastAPI: 0.165.2
+- Uvicorn: 0.54.0
+- Locust: 2.48.0
+- Docker: 29.9.3
+
+## API Endpoints
+
+| Endpoint | Purpose |
+|---|---|
+| GET /health | API health and model information |
+| POST /predict | Machine failure prediction |
+| GET /docs | Swagger documentation |
+
+Invalid inputs are rejected with HTTP 422.
+
+## Docker Images
+
+- ai4i-api:0.1 — Champion deployment
+- ai4i-api:0.2 — Canary deployment
+
+## Load Test Results
+
+Each test was configured to run for two minutes.
+
+| Users | Requests | RPS | Median (ms) | P95 (ms) | P99 (ms) | Error Rate |
+|---|---|---|---|---|---|---|
+| 10 | 3652 | 30.77 | 11 | 46 | 84 | 0% |
+| 50 | 8375 | 70.24 | 400 | 700 | 850 | 0% |
+| 100 | 8772 | 73.44 | 1000 | 1300 | 1500 | 0% |
+
+Total requests: 20,799
+Failed requests: 0
+
+Throughput approached saturation at higher concurrency,
+while response latency increased significantly.
+
+## Champion vs Challenger
+
+| Metric | Champion V3 | Challenger V4 |
+|---|---|---|
+| Max leaf nodes | 50 | 25 |
+| Accuracy | 97.85% | 97.00% |
+| Precision | 65.06% | 54.00% |
+| Recall | 79.41% | 79.41% |
+| F1 Score | 71.52% | 64.29% |
+
+## Canary Deployment Results
+
+Configured traffic: 90% champion, 10% challenger.
+
+| Model | Requests | Observed Traffic |
+|---|---|---|
+| Champion V3 | 888 | 88.8% |
+| Challenger V4 | 112 | 11.2% |
+
+- Total requests: 1000
+- Successful requests: 1000
+- Failed requests: 0
+- Error rate: 0%
+
+The canary routing experiment succeeded.
+However, Version 3 remains the recommended champion
+because Version 4 has lower precision and F1 score.
+
+## Execution Instructions
+
+Requires the locally registered champion and challenger
+models from Assignments 2 and 3.
+
+Start MLflow:
+
+    mlflow server --backend-store-uri sqlite:///mlflow.db --host 127.0.0.1 --port 5000 --allowed-hosts "localhost:*,127.0.0.1:*,host.docker.internal:*"
+
+Build the API image:
+
+    docker build -t ai4i-api:0.2 .
+
+Run the canary container:
+
+    docker run --name ai4i-canary -p 127.0.0.1:8002:8000 -e CANARY_PERCENT=10 ai4i-api:0.2
+
+Execute the canary test:
+
+    python scripts/test_canary.py
+
+## Evidence and Documentation
+
+- [API and Docker evidence](reports/assignment3/)
+- [Locust reports and CSV statistics](reports/assignment3/load_tests/)
+- [Canary summary](reports/assignment3/canary_summary.json)
+- [Individual canary requests](reports/assignment3/canary_requests.csv)
+- [Challenger results](reports/assignment3/challenger_results.json)
+- [Rollout and rollback plan](ROLLOUT_PLAN.md)
+
+## AI Assistance Declaration
+
+ChatGPT assisted with implementation guidance,
+troubleshooting and documentation. All experiments
+were executed in the participant's local environment.
